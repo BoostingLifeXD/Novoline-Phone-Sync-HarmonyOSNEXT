@@ -1,0 +1,17 @@
+# build output
+.hvigor/
+build/
+entry/build/
+oh_modules/
+**/oh_modules/
+
+# signing material / local sdk path
+.sign/
+local.properties
+
+# IDE
+.idea/
+*.iml
+
+# misc
+*.log

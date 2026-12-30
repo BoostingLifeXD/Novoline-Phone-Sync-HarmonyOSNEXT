@@ -1,0 +1,20 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "Novoline Phone Sync"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "Novoline Phone Sync"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "Novoline Sync"
+    },
+    {
+      "name": "app_name",
+      "value": "Novoline Phone Sync"
+    }
+  ]
+}
