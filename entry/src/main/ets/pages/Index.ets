@@ -1,3 +1,4 @@
+import connection from '@ohos.net.connection';
 import { SyncService, SyncState } from '../service/SyncService';
 import { RadarPlayer, colorFromHex } from '../model/Radar';
 
@@ -18,6 +19,8 @@ struct Index {
   @State userInfo: string = '';
   @State armorText: string = '';
   @State connected: boolean = false;
+  /** Phone's Wi-Fi IP (shown so you can type it into the client's wireless address). */
+  @State localIp: string = '';
 
   private canvasCtx: CanvasRenderingContext2D = new CanvasRenderingContext2D();
   private timerId: number = -1;
@@ -33,9 +36,40 @@ struct Index {
 
   aboutToAppear(): void {
     this.service.start();
+    this.loadLocalIp();
     this.timerId = setInterval(() => {
       this.refresh();
     }, 200);
+  }
+
+  /** Reads the phone's Wi-Fi IP so you can enter it in the client. */
+  private loadLocalIp(): void {
+    try {
+      const netHandle = connection.getDefaultNetSync();
+
+      if (netHandle === null || netHandle.netId === 0) {
+        this.localIp = '无网络';
+        return;
+      }
+
+      const props = connection.getConnectionPropertiesSync(netHandle);
+
+      if (props !== null && props.linkAddresses !== undefined) {
+        for (let i = 0; i < props.linkAddresses.length; i++) {
+          const addr = props.linkAddresses[i].address.address;
+
+          if (addr !== undefined && addr !== null && addr.indexOf(':') < 0
+              && addr !== '127.0.0.1') {
+            this.localIp = `${addr}`;
+            return;
+          }
+        }
+      }
+
+      this.localIp = '未找到局域网 IP';
+    } catch (e) {
+      this.localIp = '';
+    }
   }
 
   aboutToDisappear(): void {
@@ -173,6 +207,11 @@ struct Index {
         Text(this.status)
           .fontSize(14)
           .fontColor('#8A8AFF')
+          .width('100%')
+
+        Text(this.localIp !== '' ? `本机 IP: ${this.localIp}` : '')
+          .fontSize(12)
+          .fontColor('#B0B0B0')
           .width('100%')
 
         Stack() {
