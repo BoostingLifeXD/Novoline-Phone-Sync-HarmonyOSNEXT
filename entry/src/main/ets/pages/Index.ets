@@ -82,6 +82,7 @@ struct Index {
   private refresh(): void {
     const state: SyncState = this.service.state;
     const now = Date.now();
+    const snapshot: SyncSnapshot | null = state.latest;
 
     if (state.error !== '') {
       state.clearSnapshot();
@@ -95,14 +96,14 @@ struct Index {
       return;
     }
 
-    if (state.latest === null || state.lastSyncAt <= 0 || now - state.lastSyncAt > 5000) {
+    if (snapshot === null || state.lastSyncAt <= 0 || now - state.lastSyncAt > 5000) {
       state.clearSnapshot();
       this.clearRenderedState('等待客户端连接...');
       return;
     }
 
     try {
-      this.renderSnapshot(state.latest);
+      this.renderSnapshot(snapshot);
     } catch (e) {
       state.clearSnapshot();
       this.clearRenderedState('数据异常，等待客户端连接...');
