@@ -1,6 +1,6 @@
 import connection from '@ohos.net.connection';
 import { SyncService, SyncState } from '../service/SyncService';
-import { RadarPlayer, colorFromHex } from '../model/Radar';
+import { RadarPlayer, SyncSnapshot, colorFromHex } from '../model/Radar';
 
 /** Radar view constants. */
 const RANGE_DEFAULT = 30;
@@ -82,17 +82,37 @@ struct Index {
   private refresh(): void {
     const state: SyncState = this.service.state;
     const now = Date.now();
+    const snapshot: SyncSnapshot | null = state.latest;
 
-    if (state.latest === null || now - state.lastSyncAt > 5000) {
-      this.connected = false;
-      this.status = '等待客户端连接...';
+    if (state.error !== '') {
+      state.clearSnapshot();
+      this.clearRenderedState(`同步服务错误：${state.error}`);
       return;
     }
 
+    if (!this.service.isRunning()) {
+      state.clearSnapshot();
+      this.clearRenderedState('同步服务未启动');
+      return;
+    }
+
+    if (snapshot === null || state.lastSyncAt <= 0 || now - state.lastSyncAt > 5000) {
+      state.clearSnapshot();
+      this.clearRenderedState('等待客户端连接...');
+      return;
+    }
+
+    try {
+      this.renderSnapshot(snapshot);
+    } catch (e) {
+      state.clearSnapshot();
+      this.clearRenderedState('数据异常，等待客户端连接...');
+    }
+  }
+
+  private renderSnapshot(snapshot: SyncSnapshot): void {
     this.connected = true;
     this.status = '已连接 · 实时同步中';
-
-    const snapshot = state.latest;
 
     // Radar
     this.radarPlayers = snapshot.radar.players;
@@ -136,6 +156,20 @@ struct Index {
     this.drawRadar();
   }
 
+  private clearRenderedState(nextStatus: string): void {
+    this.connected = false;
+    this.status = nextStatus;
+    this.radarPlayers = [];
+    this.radarYaw = 0;
+    this.radarRange = RANGE_DEFAULT;
+    this.coordsText = '';
+    this.notificationsText = '';
+    this.potionsText = '';
+    this.userInfo = '';
+    this.armorText = '';
+    this.drawRadar();
+  }
+
   private drawRadar(): void {
     const ctx = this.canvasCtx;
     const w = this.canvasW > 0 ? this.canvasW : ctx.width;
@@ -169,6 +203,8 @@ struct Index {
     ctx.stroke();
 
     const radius = size / 2;
+    const range = Number.isFinite(this.radarRange) && this.radarRange > 0
+      ? this.radarRange : RANGE_DEFAULT;
     const yawRad = (-this.radarYaw) * Math.PI / 180;
 
     for (let i = 0; i < this.radarPlayers.length; i++) {
@@ -179,8 +215,8 @@ struct Index {
       const rx = -(p.dx * Math.cos(yawRad) - p.dz * Math.sin(yawRad));
       const rz = -(p.dx * Math.sin(yawRad) + p.dz * Math.cos(yawRad));
 
-      const mx = cx + (rx / this.radarRange) * radius;
-      const my = cy + (rz / this.radarRange) * radius;
+      const mx = cx + (rx / range) * radius;
+      const my = cy + (rz / range) * radius;
 
       if (mx < left || mx > left + size || my < top || my > top + size) {
         continue;

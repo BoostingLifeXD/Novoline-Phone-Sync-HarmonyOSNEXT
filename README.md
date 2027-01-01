@@ -63,6 +63,10 @@ hvigorw assembleHap --no-daemon
 }
 ```
 
+服务端会按字节解析 HTTP 请求，限制头部为 16 KiB、JSON body 为 1 MiB，并严格校验
+`Content-Length` 和 UTF-8。格式错误、非法 UTF-8、超限请求会返回 `400`，未在 5 秒内收完整请求会返回
+`408`。客户端停止推送超过 5 秒后，手机会清空过期雷达、通知和 HUD 内容。
+
 ## 目录结构
 
 ```
